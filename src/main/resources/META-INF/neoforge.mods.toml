@@ -1,0 +1,9 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="spawnerfinder"
+version="1.0.0"
+displayName="Spawner Finder"
+description='''Client-side highlighting for mob spawners in loaded chunks.'''
