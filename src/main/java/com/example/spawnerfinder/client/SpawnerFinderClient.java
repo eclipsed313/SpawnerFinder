@@ -13,10 +13,9 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.event.TickEvent;
 import org.lwjgl.glfw.GLFW;
-
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -28,16 +27,10 @@ public final class SpawnerFinderClient {
     private static final Set<BlockPos> FOUND = ConcurrentHashMap.newKeySet();
     private static boolean enabled = true;
     private static int tickCounter = 0;
-
     private SpawnerFinderClient() {}
 
     @SubscribeEvent
-    public static void registerKeys(RegisterKeyMappingsEvent event) {
-        event.register(TOGGLE);
-    }
-
-    @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         while (TOGGLE.consumeClick()) {
             enabled = !enabled;
@@ -49,29 +42,22 @@ public final class SpawnerFinderClient {
         }
         if (++tickCounter < 40) return;
         tickCounter = 0;
-
-        int rangeChunks = 8; // scan within 8 chunks of the player
+        int rangeChunks = 8;
         ChunkPos center = mc.player.chunkPosition();
         Set<BlockPos> current = ConcurrentHashMap.newKeySet();
-
         for (int cx = center.x - rangeChunks; cx <= center.x + rangeChunks; cx++) {
             for (int cz = center.z - rangeChunks; cz <= center.z + rangeChunks; cz++) {
                 LevelChunk chunk = mc.level.getChunkSource().getChunkNow(cx, cz);
-                if (chunk == null) continue; // never request or force-load a chunk
+                if (chunk == null) continue;
                 LevelChunkSection[] sections = chunk.getSections();
                 int minSectionY = mc.level.getMinSection();
                 for (int si = 0; si < sections.length; si++) {
                     LevelChunkSection section = sections[si];
                     if (section == null || section.hasOnlyAir()) continue;
                     int baseY = (minSectionY + si) << 4;
-                    for (int y = 0; y < 16; y++) {
-                        for (int x = 0; x < 16; x++) {
-                            for (int z = 0; z < 16; z++) {
-                                if (section.getBlockState(x, y, z).is(Blocks.SPAWNER)) {
-                                    current.add(new BlockPos((cx << 4) + x, baseY + y, (cz << 4) + z));
-                                }
-                            }
-                        }
+                    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                        if (section.getBlockState(x, y, z).is(Blocks.SPAWNER))
+                            current.add(new BlockPos((cx << 4) + x, baseY + y, (cz << 4) + z));
                     }
                 }
             }
@@ -79,7 +65,6 @@ public final class SpawnerFinderClient {
         FOUND.clear();
         FOUND.addAll(current);
     }
-
     public static Set<BlockPos> foundSpawners() { return FOUND; }
     public static boolean isEnabled() { return enabled; }
 }
